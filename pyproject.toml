@@ -4,12 +4,24 @@ version = "0.0.1"
 requires-python = ">=3.12,<3.15"
 dependencies = [
     "mistralai-capabilities-backend-fastapi==0.1.88",
+    "mistralai-capabilities-backend-workflows==0.1.88",
     "mistralai-capabilities-base-core==0.1.88",
     "mistralai-capabilities-deployment-apps==0.1.88",
 ]
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "pytest-asyncio>=1.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["apps/api/tests", "apps/worker/tests"]
 # Dependency-confusion hardening. Do not use `unsafe-best-match`, which uv's docs flag as exposing
 # "the risk of dependency confusion attacks": it merges candidates across indexes and takes the
 # best version, so a public upload of an unclaimed private name outranks the real release.
@@ -40,6 +52,9 @@ required-environments = [
 # There is no blanket `prerelease = "allow"`: it pulled alphas and RCs into the lock for packages
 # that never asked for one. Nothing here needs the exemption today. uv still allows a pre-release
 # for a direct specifier that names it, so a future rc pin needs no setting here.
+# `mistralai-workflows` imports `LoggingHandler` from `opentelemetry.sdk._logs`, which 1.46 removed
+# with the module's deprecation, so the 1.x line stays below 1.46 until the SDK adapts.
+constraint-dependencies = ["opentelemetry-sdk<1.46", "opentelemetry-api<1.46"]
 
 [tool.uv.sources]
 
@@ -51,6 +66,7 @@ required-environments = [
 members = [
     "apps/*",
     "apps/api",
+    "apps/worker",
     "packages/py/*",
 ]
 # `apps/web` is the only non-Python app matched by `apps/*`.
